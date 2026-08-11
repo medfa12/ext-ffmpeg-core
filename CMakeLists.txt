@@ -81,3 +81,11 @@ target_link_libraries(${FFMPEG_CORE_NAME} INTERFACE
 	"${FFMPEG_LIB_PATH}/${LIB_PREFIX}avutil.${LIB_EXT}"
 	"${FFMPEG_LIB_PATH}/${LIB_PREFIX}avfilter.${LIB_EXT}"
 	"${FFMPEG_LIB_PATH}/${LIB_PREFIX}swresample.${LIB_EXT}")
+
+# The Windows prebuilts take their entropy from BCryptGenRandom (libavutil/random_seed.c), so
+# libavutil needs bcrypt. Declaring it on this interface target keeps it after the ffmpeg archives
+# on the link line, which GNU ld requires; naming it on the consumer instead leaves bcrypt already
+# discarded by the time libavutil is scanned.
+if (WIN32)
+	target_link_libraries(${FFMPEG_CORE_NAME} INTERFACE bcrypt)
+endif ()
