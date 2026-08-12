@@ -32,28 +32,30 @@ else ()
 	message(FATAL_ERROR "Unsupported architecture.")
 endif()
 
-# Compute current short git commit SHA
-execute_process(
-	COMMAND git rev-parse --short HEAD
-	WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-	OUTPUT_VARIABLE FFMPEG_GIT_SHA
-	OUTPUT_STRIP_TRAILING_WHITESPACE)
+# The local fork only changes consumer link metadata; its binary payload still
+# comes from the upstream source release below. Keep that release identity
+# explicit so downstream commits do not silently request a non-existent asset.
+set(FFMPEG_PREBUILTS_SHA "94dde08" CACHE STRING
+	"ext-ffmpeg-core release tag used for prebuilt archives")
+set(FFMPEG_PREBUILTS_REPOSITORY "shadps4-emu/ext-ffmpeg-core" CACHE STRING
+	"GitHub repository that publishes ext-ffmpeg-core prebuilt archives")
 
 # Download prebuilt ffmpeg
-set(FFMPEG_ZIP_PATH "${CMAKE_BINARY_DIR}/externals/ffmpeg-${FFMPEG_GIT_SHA}.zip")
+set(FFMPEG_ZIP_PATH "${CMAKE_BINARY_DIR}/externals/ffmpeg-${FFMPEG_PREBUILTS_SHA}.zip")
 if(NOT EXISTS "${FFMPEG_ZIP_PATH}")
 	message(STATUS "Downloading FFMPEG prebuilts...")
-	file(DOWNLOAD https://github.com/shadps4-emu/ext-ffmpeg-core/releases/download/${FFMPEG_GIT_SHA}/${FFMPEG_PREBUILTS_NAME}
+	file(DOWNLOAD https://github.com/${FFMPEG_PREBUILTS_REPOSITORY}/releases/download/${FFMPEG_PREBUILTS_SHA}/${FFMPEG_PREBUILTS_NAME}
 			"${FFMPEG_ZIP_PATH}" SHOW_PROGRESS
-		STATUS FILE_STATUS)
+			STATUS FILE_STATUS)
 	list(GET FILE_STATUS 0 STATUS_CODE)
 	if (NOT STATUS_CODE EQUAL 0)
 		file(REMOVE "${FFMPEG_ZIP_PATH}") # CMake create 0 byte file even if URL is invalid. So need to delete it.
-		message(FATAL_ERROR "No FFMPEG prebuilt found with corresponding commit SHA (${FFMPEG_GIT_SHA})")
+		message(FATAL_ERROR
+			"No FFMPEG prebuilt found for release ${FFMPEG_PREBUILTS_SHA} in ${FFMPEG_PREBUILTS_REPOSITORY}")
 	endif()
 endif()
 
-set(FFMPEG_LIB_PATH "${CMAKE_BINARY_DIR}/externals/ffmpeg-${FFMPEG_GIT_SHA}/lib")
+set(FFMPEG_LIB_PATH "${CMAKE_BINARY_DIR}/externals/ffmpeg-${FFMPEG_PREBUILTS_SHA}/lib")
 if(NOT EXISTS "${FFMPEG_LIB_PATH}")
 	file(MAKE_DIRECTORY "${FFMPEG_LIB_PATH}")
 	execute_process(COMMAND ${CMAKE_COMMAND} -E tar xzf "${FFMPEG_ZIP_PATH}"
